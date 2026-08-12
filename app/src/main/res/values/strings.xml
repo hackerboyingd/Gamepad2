@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Celeste Gamepad</string>
+
+    <string name="status_root_ok">Root: доступен</string>
+    <string name="status_root_missing">Root: НЕ найден</string>
+    <string name="status_overlay_ok">Разрешение оверлея: выдано</string>
+    <string name="status_overlay_missing">Разрешение оверлея: не выдано</string>
+
+    <string name="btn_grant_overlay">Разрешить оверлей</string>
+    <string name="btn_start_service">Запустить геймпад</string>
+    <string name="btn_stop_service">Остановить геймпад</string>
+    <string name="btn_edit_mode_on">Режим редактирования: ВКЛ</string>
+    <string name="btn_edit_mode_off">Режим редактирования: ВЫКЛ</string>
+    <string name="btn_reset_layout">Сбросить расположение</string>
+
+    <string name="label_controller_name">Имя виртуального геймпада (из базы SDL GameControllerDB)</string>
+    <string name="label_buttons_header">Кнопки оверлея</string>
+    <string name="label_visible">Показывать</string>
+    <string name="label_x">X (по горизонтали)</string>
+    <string name="label_y">Y (по вертикали)</string>
+    <string name="label_size">Размер</string>
+    <string name="label_alpha">Прозрачность</string>
+
+    <string name="notif_channel_name">Celeste Gamepad</string>
+    <string name="notif_title">Виртуальный геймпад активен</string>
+    <string name="notif_text_play">Режим игры — касания шлют события геймпада</string>
+    <string name="notif_text_edit">Режим редактирования — перетаскивайте элементы</string>
+    <string name="notif_action_stop">Стоп</string>
+    <string name="notif_action_edit">Редактировать</string>
+    <string name="notif_action_play">Играть</string>
+</resources>

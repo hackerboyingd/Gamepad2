@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="celeste_red">#E0304B</color>
+    <color name="celeste_dark">#1B1023</color>
+    <color name="celeste_purple">#3B2350</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="overlay_button_fill">#CC3B2350</color>
+    <color name="overlay_button_pressed">#DDE0304B</color>
+    <color name="overlay_joystick_base">#993B2350</color>
+    <color name="overlay_joystick_knob">#DDE0304B</color>
+</resources>
