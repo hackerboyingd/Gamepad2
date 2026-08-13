@@ -4,13 +4,10 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.Region
 import android.util.SparseArray
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewTreeObserver
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.min
@@ -42,6 +39,14 @@ private sealed class TouchTarget {
  * Единый full-screen View поверх экрана. Всё рисуется вручную на Canvas, а мультитач
  * обрабатывается напрямую через MotionEvent (по pointerId), поэтому джойстик и
  * несколько кнопок можно держать одновременно — это принципиально для платформера.
+ *
+ * ВАЖНО: окно занимает весь экран и ловит тач по всей своей площади — публичного
+ * Android SDK API для "дырявого" по форме кнопок touch-passthrough нет
+ * (ViewTreeObserver.InternalInsetsInfo/OnComputeInternalInsetsListener — это скрытый
+ * @hide API фреймворка, недоступный при сборке против стандартного android.jar).
+ * Если понадобится пропускать тач мимо кнопок в игру/систему, единственный надёжный
+ * публичный способ — несколько маленьких окон (по одному на кнопку/джойстик) вместо
+ * одного full-screen окна; пространство между ними тогда просто не занято ничем.
  */
 class GamepadOverlayView(
     context: Context,
@@ -56,9 +61,6 @@ class GamepadOverlayView(
             field = value
             if (value) releaseAllInputs()
             invalidate()
-            // В edit-режиме окно должно ловить тач по всему экрану (нужно дотянуться
-            // до любого элемента), в игровом — только внутри кружков кнопок/джойстика.
-            requestLayout()
         }
 
     // pointerId -> на что именно указывает этот палец (кнопка / джойстик)
@@ -89,65 +91,18 @@ class GamepadOverlayView(
     private fun dp(value: Float): Float =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, resources.displayMetrics)
 
-    // Насколько шире реального радиуса круга ловится касание — общий коэффициент
-    // используется и для хит-теста (handleDown), и для touchable-региона окна,
-    // чтобы то, что реагирует на нажатие, всегда совпадало с тем, что реально ловит тач.
+    // Насколько шире реального радиуса круга ловится касание — общий коэффициент,
+    // чтобы попадать пальцем было чуть проще, чем визуальная граница кнопки.
     private fun joystickHitRadiusPx(): Float = dp(joystick.radiusDp) * 1.5f
     private fun buttonHitRadiusPx(button: ButtonConfig): Float = dp(button.radiusDp) * 1.25f
 
     /**
-     * Слушатель "внутренних отступов" окна. Это официальный механизм Android, которым
-     * пользуются системные компоненты (например IME), чтобы часть full-screen окна была
-     * прозрачна для тача. В игровом режиме мы сообщаем системе, что кликабелен только
-     * union кружков кнопок/джойстика — всё остальное падает в окно ПОД нами (в игру или
-     * систему). В edit-режиме отдаём под тач весь экран, чтобы удобно таскать элементы.
-     * Работает вместе с флагом окна FLAG_NOT_TOUCH_MODAL, который выставляется в
-     * OverlayService при создании окна.
+     * Заглушка на будущее: раньше здесь пересчитывался "дырявый" touchable-регион окна.
+     * Сейчас окно full-screen и ловит тач по всей площади, так что просто просим
+     * перерисоваться — оставлено, чтобы вызывающий код (OverlayService) не менялся.
      */
-    private val insetsListener = ViewTreeObserver.OnComputeInternalInsetsListener { info ->
-        if (editMode || width == 0 || height == 0) {
-            info.setTouchableInsets(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_FRAME)
-        } else {
-            info.setTouchableInsets(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
-            info.touchableRegion.set(computeTouchableRegion())
-        }
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        viewTreeObserver.addOnComputeInternalInsetsListener(insetsListener)
-    }
-
-    override fun onDetachedFromWindow() {
-        viewTreeObserver.removeOnComputeInternalInsetsListener(insetsListener)
-        super.onDetachedFromWindow()
-    }
-
-    /** Вызвать после того, как раскладка изменилась извне (например из MainActivity),
-     *  чтобы система пересчитала "дырявую" область окна. */
     fun refreshTouchableRegion() {
-        requestLayout()
-    }
-
-    private fun computeTouchableRegion(): Region {
-        val region = Region()
-        val clip = Region(0, 0, width, height)
-
-        if (joystick.visible) {
-            addCircle(region, clip, joystick.xFraction * width, joystick.yFraction * height, joystickHitRadiusPx())
-        }
-        for (button in buttons) {
-            if (!button.visible) continue
-            addCircle(region, clip, button.xFraction * width, button.yFraction * height, buttonHitRadiusPx(button))
-        }
-        return region
-    }
-
-    private fun addCircle(region: Region, clip: Region, cx: Float, cy: Float, radius: Float) {
-        val path = Path().apply { addCircle(cx, cy, radius, Path.Direction.CW) }
-        val circleRegion = Region()
-        circleRegion.setPath(path, clip)
-        region.op(circleRegion, Region.Op.UNION)
+        invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
